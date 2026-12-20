@@ -2,7 +2,7 @@ import { zipSync, unzipSync, strToU8, strFromU8 } from 'fflate'
 const ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
 const rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
 const sheet = 'xl/worksheets/sheet1.xml'
-const key = 'private/reviews.xlsx'
+export const workbookKey = 'private/reviews.xlsx'
 const contentType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 const escapeXml = (s) =>
   s
@@ -41,6 +41,7 @@ function template() {
   }
 }
 
+export const emptyWorkbook = () => zipSync(template())
 const response = (status, data) =>
   Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } })
 export async function reviews(request, env) {
@@ -55,8 +56,8 @@ export async function reviews(request, env) {
   const bucket = env.BUCKET
   if (request.method === 'GET') {
     if (!owner) return response(403, { error: 'Owner only' })
-    const latest = await bucket.get(key)
-    return new Response(latest ? latest.body : zipSync(template()), {
+    const latest = await bucket.get(workbookKey)
+    return new Response(latest ? latest.body : emptyWorkbook(), {
       headers: {
         'Content-Type': contentType,
         'Content-Disposition': 'attachment; filename="Nihal-reviews.xlsx"',
@@ -64,14 +65,41 @@ export async function reviews(request, env) {
       },
     })
   }
+  return submitReview(request, bucket, new URL(request.url).origin)
+}
+
+// The public deployment only imports this write path. Never accept identity
+// headers from the open internet or expose the workbook through the public API.
+export async function submitReview(request, bucket, allowedOrigin) {
   if (request.method !== 'POST') return response(405, {})
   if (
-    request.headers.get('Origin') !== new URL(request.url).origin ||
+    !allowedOrigin ||
+    request.headers.get('Origin') !== allowedOrigin ||
     request.headers.get('content-type') !== 'application/json'
   )
     return response(403, {})
   if (Number(request.headers.get('content-length')) > 8192) return response(413, {})
-  const input = await request.json().catch(() => null)
+  // Chunked requests can omit Content-Length. Bound the actual body as well.
+  const reader = request.body?.getReader()
+  if (!reader) return response(400, {})
+  const bytes = new Uint8Array(8192)
+  let size = 0
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+    if (size + value.length > bytes.length) {
+      reader.cancel().catch(() => {})
+      return response(413, {})
+    }
+    bytes.set(value, size)
+    size += value.length
+  }
+  let input
+  try {
+    input = JSON.parse(new TextDecoder().decode(bytes.subarray(0, size)))
+  } catch {
+    return response(400, {})
+  }
   const clean = (v) =>
     typeof v === 'string' ? v.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g, '').trim() : ''
   const name = clean(input?.name),
@@ -89,9 +117,9 @@ export async function reviews(request, env) {
     !/^[0-9a-f-]{36}$/.test(id)
   )
     return response(400, { error: 'Check the review fields.' })
-  // R2 conditional writes serialize competing appends. Re-read on conflict.
+  // Conditional writes serialize competing appends. Re-read on conflict.
   for (let attempt = 0; attempt < 6; attempt++) {
-    const latest = await bucket.get(key)
+    const latest = await bucket.get(workbookKey)
     const data = latest ? unzipSync(new Uint8Array(await latest.arrayBuffer())) : template()
     const xml = strFromU8(data[sheet])
     if (xml.includes('>' + id + '</t></is></c></row>')) return response(200, { saved: true })
@@ -104,7 +132,7 @@ export async function reviews(request, env) {
           row(index, [new Date().toISOString(), name || 'Anonymous', stars, text, id]) + '</sheetData>',
       ),
     )
-    const saved = await bucket.put(key, zipSync(data, { level: 2 }), {
+    const saved = await bucket.put(workbookKey, zipSync(data, { level: 2 }), {
       onlyIf: latest ? { etagMatches: latest.etag } : { etagDoesNotMatch: '*' },
       httpMetadata: { contentType },
     })
