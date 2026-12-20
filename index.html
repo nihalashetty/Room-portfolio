@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#12100d" />
+    <meta
+      name="description"
+      content="Step into Nihal Shetty’s 3D studio. Open project folders on a vintage computer, leave a handwritten review and listen to the radio."
+    />
+    <link rel="icon" href="/mark.svg" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <title>Nihal Shetty — Interactive Studio</title>
+    <script type="module" src="/src/main.js"></script>
+  </head>
+  <body>
+    <main aria-label="Nihal Shetty’s 3D studio">
+      <canvas
+        id="scene"
+        tabindex="0"
+        aria-label="Interactive room. Select the computer for work, phone for contacts, notepad for reviews, radio for music or lamp for lighting. Drag the arm to move the lamp and the shade to aim it. Pull the cord at the window to close the curtain. Press Escape to go back to the desk."
+      ></canvas>
+      <div id="boot" role="status">
+        <div class="disk" aria-hidden="true">
+          <i></i><b>Nihal’s<br />Studio</b>
+        </div>
+        <div class="readout">Reading disk<span id="meter">0%</span></div>
+        <progress value="0" max="100" aria-label="Loading studio"></progress>
+      </div>
+      <div class="assist">
+        <h1>Nihal Shetty, senior software engineer</h1>
+        <nav aria-label="Studio objects">
+          <button data-for="mac">Computer and projects</button>
+          <button data-for="notebook">Write a review</button>
+          <button data-for="power">Computer power</button>
+          <button data-for="about">About me</button>
+          <button data-for="resume">
+            Read résumé on the computer. Use arrows to pan and plus or minus to zoom.
+          </button>
+          <button data-for="download">Download résumé PDF</button>
+          <button data-for="phone">Contacts</button>
+          <button data-for="speaker">Toggle radio</button>
+          <button data-for="rider">
+            Play as the red panda. Move with WASD or arrows, jump with Space, walk into the ladder to
+            climb, Escape to exit.
+          </button>
+          <button data-for="keys">Keyboard</button>
+          <button data-for="photo1">First photograph</button>
+          <button data-for="photo2">Second photograph</button>
+          <button data-for="photo3">Third photograph</button>
+          <button data-for="cord">Pull curtain cord</button>
+          <button data-for="lamp">Toggle lighting</button>
+          <button data-for="resetLamp">Reset lamp position</button>
+          <button data-for="">Back to room</button>
+        </nav>
+        <span id="feedback" aria-live="polite"></span>
+      </div>
+      <section id="fallback">
+        <h2>Nihal Shetty</h2>
+        <p>Senior Software Engineer · Full-stack &amp; agentic AI</p>
+        <p id="reason">Enable JavaScript and WebGL 2 to explore the 3D room.</p>
+        <a href="https://github.com/nihalashetty">Projects</a>
+        <a href="mailto:nihalshetty48@gmail.com">Email</a>
+        <a href="https://www.linkedin.com/in/nihal-a-shetty/">LinkedIn</a>
+      </section>
+      <noscript
+        ><style>
+          #boot {
+            display: none;
+          }
+          #fallback {
+            display: block;
+          }
+        </style></noscript
+      >
+    </main>
+  </body>
+</html>
