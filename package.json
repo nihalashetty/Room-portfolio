@@ -8,7 +8,7 @@
     "start": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "npm run worker && node tests/mechanics.mjs && node tests/traverse.mjs && node tests/studio.mjs",
+    "test": "node tests/netlify.mjs && npm run worker && node tests/mechanics.mjs && node tests/traverse.mjs && node tests/studio.mjs",
     "standalone": "node scripts/standalone.mjs",
     "test:offline": "npm run standalone && node tests/studio.mjs --offline",
     "worker": "npm run build && node scripts/worker.mjs"
@@ -16,6 +16,7 @@
   "dependencies": {
     "@fontsource/caveat": "^5.3.1",
     "@fontsource/kalam": "^5.3.1",
+    "@netlify/blobs": "^11.1.15",
     "fflate": "^0.8.4",
     "three": "^0.187.0"
   },

@@ -15,7 +15,7 @@ export function guestbook(invalidate) {
     status = '',
     sending = false,
     owner = false,
-    signedIn = false,
+    canSubmit = null,
     id = null,
     unavailable = false,
     loaded = false
@@ -23,14 +23,18 @@ export function guestbook(invalidate) {
     if (offline || loaded) return
     loaded = true
     fetch('/api/session')
-      .then((r) => r.json())
+      .then((r) => {
+        if (!r.ok) throw new Error('No review service')
+        return r.json()
+      })
       .then((s) => {
         unavailable = false
         owner = s.owner
-        signedIn = s.signedIn
+        canSubmit = s.canSubmit ?? s.signedIn
         invalidate()
       })
       .catch(() => {
+        status = 'Could not connect. Retry.'
         unavailable = true
         invalidate()
       })
@@ -89,12 +93,13 @@ export function guestbook(invalidate) {
     if (unavailable) {
       loaded = false
       session()
-      status = 'Reconnect to the live site.'
+      unavailable = false
+      status = ''
       return
     }
-    if (!signedIn) {
+    if (!canSubmit) {
       session()
-      status = 'Sign in on the live site first.'
+      status = ''
       return
     }
     sending = true
@@ -107,6 +112,10 @@ export function guestbook(invalidate) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id, name, text, stars }),
       })
+      if (res.status === 429) {
+        status = 'Try again in a minute.'
+        return
+      }
       if (!res.ok || !(await res.json()).saved) throw new Error('Save failed')
       text = name = input.value = ''
       field = 'review'
@@ -216,9 +225,9 @@ export function guestbook(invalidate) {
       ? 'Offline preview · Sending disabled'
       : unavailable
         ? 'Live site needed to send'
-        : signedIn
+        : canSubmit
           ? 'Private to Nihal'
-          : 'Sign in on the live site to send'
+          : canSubmit === null ? 'Connecting…' : 'Sign in on the live site to send'
     write(status || hint, 74, 888, 30, status ? green : muted, 'left', 'Kalam', 400)
     write(text.length + '/450', 744, 888, 29, muted, 'right', 'Kalam', 400)
     if (owner) {

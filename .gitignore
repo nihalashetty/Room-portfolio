@@ -5,3 +5,7 @@ studio/bakes/
 __pycache__/
 offline/
 worker-build/
+
+# Private guestbook exports
+*reviews.xlsx
+.netlify/

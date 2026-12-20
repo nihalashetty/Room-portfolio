@@ -18,7 +18,7 @@ The studio runs in Three.js with WebGL 2. Drag sideways on narrow screens to exp
 
 Use Node 22.12+ or 24. Run `npm ci` and `npm run dev`. Run `npm run build` and `npm run preview` to check the static client. The browser tests use Chromium via Playwright. Set `CHROMIUM_PATH` if needed. Run `npm test` for the Worker and `npm run test:offline` for the local HTML file.
 
-`npm run standalone` writes `offline/Nihal-Shetty.html`. It contains its own scripts, artwork, meshes and lighting. Review submission needs the hosted worker. External links need internet access.
+`npm run standalone` writes `offline/Nihal-Shetty.html`. It contains its own scripts, artwork, meshes and lighting. Review submission needs the hosted site. External links need internet access.
 
 `npm run worker` builds the web client and packages it in the Cloudflare Worker at `worker-build/server/index.js`. A static upload of `dist/` by itself cannot persist reviews.
 
@@ -30,7 +30,13 @@ The hosted build and offline file include the supplied résumé and its contact 
 pdftocairo -scale-to-x 2120 -scale-to-y -1 -png -singlefile public/studio/Nihal_A_Shetty_Resume.pdf - | convert png:- -define webp:lossless=true public/studio/resume.webp
 ```
 
-## Guestbook
+## Guestbook on Netlify
+
+The public portfolio uses Netlify Functions and Netlify Blobs. Git deployments include the function in `netlify/functions`. Netlify supplies its storage credentials at runtime. Visitors can submit reviews without an account. The function accepts same-origin JSON and limits requests by IP and domain. The public API never serves the workbook or trusts caller-supplied identity headers.
+
+Open **Netlify → nihal-shetty → Blobs → guestbook → private → reviews.xlsx** to download the workbook with project access. From a linked project with an authenticated Netlify CLI, use `netlify blobs:get guestbook private/reviews.xlsx --output reviews.xlsx`. Treat downloaded copies as private. The first session creates an empty workbook if needed. Production uses a site-wide store that persists across deployments. Deploy previews use temporary deploy-scoped storage. Run `node tests/netlify.mjs` for a local integration test.
+
+## Guestbook on authenticated Sites
 
 The hosted Worker uses Sites authentication and an R2 binding named `BUCKET`. Set the server-only `REVIEW_OWNER` variable to the owner's verified sign-in email. The platform must provide trusted identity headers. Never forward user-supplied identity headers on another host.
 
